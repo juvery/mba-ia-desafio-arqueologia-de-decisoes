@@ -24,12 +24,19 @@ Autenticar a API com o Sanctum, com um token por dispositivo.
 
 ### Positivas
 
-- O mecanismo permite revogar o acesso de um aparelho apagando a linha do token. No código atual, nenhuma rota ou comando faz isso.
+- O mecanismo permite revogar cada token em separado, apagando a linha dele no banco. No código atual, nenhuma rota ou comando faz isso.
 - A autenticação não depende de biblioteca de terceiro.
 
 ### Negativas
 
 - O paciente entra antes de o sistema saber a clínica, e a tabela de tokens ficava no schema de cada clínica ([ADR-003](ADR-003-um-schema-por-clinica.md)). O app teve de enviar a clínica no login e no cabeçalho `X-Clinica`, e o middleware ajustava o `search_path` antes do Sanctum. Com o schema único da [ADR-012](ADR-012-schema-unico-com-tenant-id.md), a clínica passou a vir do dono do token, e o cabeçalho saiu em `9356b12`. O login ainda envia a clínica.
+- Apagar um token não garante que o aparelho perdeu o acesso, porque ele pode ter outros (veja a seção seguinte).
+
+## Diferença entre a conversa e o código
+
+A conversa fechou em "Sanctum com um token por dispositivo". O código não liga o token a um aparelho. Desde `e75f608`, cada login válido chama `createToken` e cria mais um token, sem apagar os anteriores. O campo `dispositivo` é opcional, vale `app` quando não vem, e serve só de nome: na tabela, o único valor que não pode repetir é o do próprio token. Dois logins com o mesmo nome deixam dois tokens ativos.
+
+**Needs Input:** se "um token por dispositivo" queria dizer um único token ativo por aparelho, ou só um token emitido para cada um.
 
 ## Evidências
 

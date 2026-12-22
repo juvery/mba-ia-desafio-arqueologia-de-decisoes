@@ -30,10 +30,10 @@ O código é um dia anterior à ata: em 01/04/2019, o projeto já nasceu em Lara
 
 ### Negativas
 
-- Quando o app do paciente entrou no escopo, em 2021, não havia API: "hoje tudo é Blade". Ela precisou ser criada dentro do monólito ([ADR-006](ADR-006-api-rest-com-versao-na-url.md)).
+- Quando o app do paciente entrou no escopo, em 2021, não havia API para ele: "hoje tudo é Blade". O `routes/api.php` só tinha a rota de exemplo do Laravel, `GET /api/user`, que veio com o projeto (`c5c258b`). A API precisou ser criada dentro do monólito ([ADR-006](ADR-006-api-rest-com-versao-na-url.md)).
 
 ## Evidências
 
 - Commits: `c5c258b` (2019-04-01, projeto inicial em Laravel 5.8), `92b00f0` (2019-04-01, remove o front-end do esqueleto), `5a498bb` (2019-04-04, layout base do painel).
-- Arquivos: `composer.json`, `routes/web.php`, `resources/views/layouts/painel.blade.php`.
+- Arquivos: `composer.json`, `routes/web.php`, `routes/api.php`, `resources/views/layouts/painel.blade.php`.
 - Rastros: `contexto/atas/2019-04-02-kickoff-tecnico.md` (seções 1 e 2); `contexto/slack/arquitetura.md` (2019-07-01 09:00 e 2021-02-17 10:02); `docs/ARQUITETURA.md` (seção "Visão geral").

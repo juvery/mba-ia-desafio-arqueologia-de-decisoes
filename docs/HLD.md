@@ -12,7 +12,7 @@ A Horalis é um SaaS de agendamento para clínicas. O sistema precisa:
 - dar ao app do paciente uma API para ver horários, marcar, reagendar e cancelar;
 - lembrar o paciente da consulta com até 24 horas de antecedência;
 - manter os dados de cada clínica separados dos das outras, na mesma base;
-- proteger CPF e notas clínicas, dados sensíveis pela LGPD.
+- proteger, com criptografia de campo, o CPF dos pacientes e as notas clínicas, que são dados de saúde, como orientou a DPO ([ADR-011](adrs/ADR-011-criptografia-de-cpf-e-notas-clinicas.md)).
 
 Eram 900 clínicas ativas em fevereiro de 2025 (`contexto/slack/geral.md`, 2025-02-03).
 
@@ -53,8 +53,8 @@ Eram 900 clínicas ativas em fevereiro de 2025 (`contexto/slack/geral.md`, 2025-
 ### Painel
 
 1. O navegador chama o nginx, que repassa ao PHP-FPM.
-2. A sessão é lida do Redis, e o middleware `auth` exige login.
-3. O middleware `tenant` busca a clínica do usuário e a guarda no `TenantContext`. Sem usuário, responde 401; sem clínica, 403.
+2. A sessão é lida do Redis, e o middleware `auth` exige login. Sem sessão autenticada, o navegador é redirecionado para `/login`.
+3. O middleware `tenant` busca a clínica do usuário e a guarda no `TenantContext`. Se a clínica não existir, responde 403.
 4. O controlador consulta os models. O `TenantScope` acrescenta o filtro por `tenant_id`.
 5. A resposta é uma página em Blade.
 
@@ -92,7 +92,7 @@ No reagendamento, o app manda `reagendar_de` no mesmo POST. O agendamento anteri
 2. Uma trava de uma hora no cache, por agendamento, evita enfileirar duas vezes.
 3. O worker consome a fila `notificacoes`. O job tem 3 tentativas, limite de 30 segundos e esperas de 30 e 120 segundos entre elas. O código declara ainda uma espera de 300 segundos, que 3 tentativas não chegam a usar.
 4. O envio tenta o WhatsApp, se o paciente aceitou. Sem o aceite, ou se falhar, tenta o SMS.
-5. Depois do envio, o job grava `lembrete_enviado_em`.
+5. Quando o canal retorna sem erro, o job grava `lembrete_enviado_em`. O campo indica que o canal concluiu o processamento, não que o paciente recebeu a mensagem. No `.env.example`, os dois canais usam o driver `log`: a mensagem vai só para o log, e o campo é preenchido do mesmo jeito.
 
 ## 5. Modelo de dados
 
@@ -136,7 +136,7 @@ Os horários dos agendamentos são gravados no horário local da clínica, sem f
 
 ### API do app, v1
 
-REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md)). Todas as rotas, menos a do token, exigem `Authorization: Bearer` ([ADR-007](adrs/ADR-007-sanctum-para-autenticar-o-app.md)).
+REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md)). Todas as rotas, menos a do token, exigem `Authorization: Bearer` ([ADR-007](adrs/ADR-007-sanctum-para-autenticar-o-app.md)). Nelas, uma requisição JSON sem token válido recebe 401.
 
 | Método e rota | O que faz | Respostas próprias |
 |---|---|---|
@@ -162,7 +162,7 @@ REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md
 ## 8. Segurança
 
 - **Separação entre clínicas.** Filtro global por `tenant_id`, com testes em `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`.
-- **Dados sensíveis.** CPF e notas clínicas cifrados pela aplicação. A busca por CPF usa HMAC-SHA256 com chave própria (`CPF_HASH_KEY`).
+- **Dados pessoais.** O CPF é dado pessoal; as notas clínicas, por serem dados de saúde, são dados pessoais sensíveis pela LGPD. A aplicação cifra os dois. A busca por CPF usa HMAC-SHA256 com chave própria (`CPF_HASH_KEY`).
 - **Autenticação.** Sessão para a equipe e token opaco para o paciente. As senhas são guardadas com hash.
 - **Anexos.** Em produção, o bucket foi criado com bloqueio de acesso público e criptografia (`contexto/slack/arquitetura.md`, 2021-08-10); o repositório não tem essa configuração. O acesso é por URL assinada de 10 minutos, gerada depois de verificar a clínica. O upload aceita PDF, JPG, PNG e TXT de até 10 MB.
 - **Formulários.** O painel usa a proteção contra CSRF do Laravel.
@@ -186,12 +186,12 @@ Observações da leitura do código em dezembro de 2026. Nenhuma foi corrigida, 
 | A confiança no balanceador se perdeu no upgrade para o Laravel 10 | `40d1dc9` trocou `$proxies = '*'` por `$proxies` vazio em `app/Http/Middleware/TrustProxies.php`, sem citar a mudança | Atrás de um balanceador, a aplicação enxerga o IP dele: o limite por IP do login da API passa a ser dividido por todos, e as URLs podem sair com `http` |
 | O painel verifica conflito de horário sem trava | `app/Http/Controllers/AgendamentoController.php`; a API usa `lockForUpdate` | Duas marcações simultâneas podem ocupar o mesmo horário |
 | Os papéis da equipe não restringem nada | `ehAdmin()` em `app/Models/User.php` não é usado | Qualquer usuário da clínica acessa todas as telas, inclusive notas clínicas |
-| Os tokens do app não expiram, e o código não tem como revogá-los | `expiration` nulo em `config/sanctum.php`; nenhuma rota ou comando apaga tokens | Um celular perdido continua com acesso até alguém apagar a linha no banco |
+| Os tokens do app não expiram, e o código não tem como revogá-los | `expiration` nulo em `config/sanctum.php`; nenhuma rota ou comando apaga tokens | Um celular perdido continua com acesso até alguém apagar no banco todos os tokens dele, que o nome do dispositivo não basta para identificar |
 | O login do painel não tem limite de tentativas | `routes/web.php` | Tentativas de senha em série |
 | A lista de espera não avisa ninguém | `app/Listeners/AvisarListaEspera.php` só grava `avisado_em` e um log | A tela mostra um aviso que não chegou ao paciente |
 | Nenhuma tela ou rota cria entrada na lista de espera | Só o seeder cria registros | A função depende de inserção manual |
 | Os feriados móveis param em 2020 | `config/feriados.php` | A agenda oferece horários em feriados como Carnaval e Sexta-feira Santa |
 | Nenhum comando cria clínica nova | Só os seeders criam registros em `tenants` | A entrada de clientes depende de um processo fora do repositório |
-| O driver `log` grava telefone e mensagem | `app/Lembretes/Canais/LogCanal.php` | É o padrão quando a variável de ambiente falta: os lembretes não saem, e dados de pacientes vão para o log |
+| O driver `log` grava telefone e mensagem | `app/Lembretes/Canais/LogCanal.php` | É o padrão quando a variável de ambiente falta: os lembretes não saem, mas ficam marcados como enviados, e dados de pacientes vão para o log |
 | A subida do container de aplicação roda as migrations e o seed | `docker/entrypoint.sh` | Serve ao desenvolvimento. Se a mesma imagem for para produção, cada instância migra o banco ao subir |
 | O job de lembrete não leva a clínica, embora a ata de 2022 previsse isso | `app/Jobs/EnviarLembreteAgendamento.php` | O isolamento no worker depende só do identificador do agendamento |

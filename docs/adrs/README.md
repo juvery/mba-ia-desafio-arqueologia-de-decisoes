@@ -14,7 +14,7 @@ Para saber como o sistema é hoje, leia o [HLD](../HLD.md). Uma ADR com status S
 | 004 | [Fila no Redis com worker dedicado](ADR-004-fila-no-redis-com-worker-dedicado.md) | Accepted | 2020-02-12 | |
 | 005 | [Canal de lembrete plugável, com SMS](ADR-005-canal-de-lembrete-plugavel-com-sms.md) | Accepted | 2020-03-10 | Needs Input: outros provedores |
 | 006 | [API REST com a versão na URL](ADR-006-api-rest-com-versao-na-url.md) | Accepted | 2021-02-17 | Needs Input: por que não GraphQL e o que pede uma v2 |
-| 007 | [Sanctum para autenticar o app](ADR-007-sanctum-para-autenticar-o-app.md) | Accepted | 2021-02-17 | |
+| 007 | [Sanctum para autenticar o app](ADR-007-sanctum-para-autenticar-o-app.md) | Accepted | 2021-02-17 | Needs Input: alcance de "um token por dispositivo" |
 | 008 | [Migração da VPS para a AWS](ADR-008-migracao-da-vps-para-a-aws.md) | Accepted | 2021-06-07 | Needs Input: motivo, alternativas, quem e quando |
 | 009 | [Anexos no S3 com URL temporária](ADR-009-anexos-no-s3-com-url-temporaria.md) | Accepted | 2021-08-10 | Needs Input: alternativas |
 | 010 | [Sessões do painel no Redis](ADR-010-sessoes-no-redis.md) | Accepted | 2021-08-10 | Needs Input: alternativas e mudança do cache |

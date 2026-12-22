@@ -6,7 +6,7 @@
 
 ## Contexto e problema
 
-O escopo do app do paciente foi fechado em fevereiro de 2021: ver horários livres, marcar, ver os agendamentos e cancelar. O sistema só tinha telas em Blade, então o app precisava de uma API.
+O escopo do app do paciente foi fechado em fevereiro de 2021: ver horários livres, marcar, ver os agendamentos e cancelar. As telas do sistema eram todas em Blade, e nenhuma API oferecia essas funções. O `routes/api.php` só tinha a rota de exemplo do Laravel, `GET /api/user`, de `c5c258b`. Ela dependia do guard `api`, retirado de `config/auth.php` em `2069974`.
 
 App de loja não permite forçar atualização, e parte dos pacientes ficaria meses com a versão antiga instalada. O contrato não podia quebrar.
 
@@ -50,6 +50,6 @@ A Beatriz justificou a versão na URL dizendo que "a gente não pode quebrar con
 
 ## Evidências
 
-- Commits: `e75f608` (2021-03-04, cria o prefixo `v1` com a rota de token), `c1f87bc` (2021-03-09, horários livres), `5d1b376` (2021-03-11, agendamentos), `b267361` (2021-03-17, cancelamento), `4f09b9c` (2021-03-23, testes da v1), `1cd87ff` (2021-07-13), `5da94bb` (2021-10-05).
-- Arquivos: `routes/api.php`, `app/Http/Controllers/Api/V1/HorarioController.php`, `app/Http/Controllers/Api/V1/AgendamentoController.php`, `app/Http/Resources/AgendamentoResource.php`.
+- Commits: `c5c258b` (2019-04-01, traz a rota de exemplo), `2069974` (2021-01-12, retira o guard `api`), `e75f608` (2021-03-04, troca a rota de exemplo pelo prefixo `v1`, com a rota de token), `c1f87bc` (2021-03-09, horários livres), `5d1b376` (2021-03-11, agendamentos), `b267361` (2021-03-17, cancelamento), `4f09b9c` (2021-03-23, testes da v1), `1cd87ff` (2021-07-13), `5da94bb` (2021-10-05).
+- Arquivos: `routes/api.php`, `config/auth.php`, `app/Http/Controllers/Api/V1/HorarioController.php`, `app/Http/Controllers/Api/V1/AgendamentoController.php`, `app/Http/Resources/AgendamentoResource.php`.
 - Rastros: `contexto/slack/arquitetura.md` (2021-02-17 10:00 a 10:30, 2021-03-24 10:05, 2023-07-05 10:04 e 2023-08-01 14:30); `docs/ARQUITETURA.md` (seção "Próximos passos").

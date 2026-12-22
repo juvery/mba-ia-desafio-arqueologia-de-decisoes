@@ -1,0 +1,44 @@
+@startuml horalis-c2
+!pragma charset UTF-8
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+
+title Horalis: containers (C4, nível 2)
+
+Person(equipe, "Equipe da clínica", "Recepção, profissionais e administradores")
+System_Ext(app_paciente, "App do paciente", "Cliente da API")
+
+System_Boundary(horalis, "Horalis") {
+  Container(nginx, "nginx", "nginx 1.27", "Recebe o HTTP e entrega os arquivos estáticos")
+  Container(app, "Aplicação", "PHP-FPM 8.2, Laravel 10", "Painel em Blade e API /api/v1")
+  Container(scheduler, "Scheduler", "PHP 8.2, Laravel schedule:work", "Roda lembretes:enfileirar a cada 10 minutos")
+  Container(worker, "Worker", "PHP 8.2, Laravel queue:work", "Consome as filas notificacoes e default")
+  ContainerDb(postgres, "Banco de dados", "PostgreSQL 16", "Dados de todas as clínicas, separados por tenant_id")
+  ContainerDb(redis, "Redis", "Redis 7.2", "Fila, sessão e cache")
+  ContainerDb(s3, "Armazenamento de anexos", "S3 (S3Mock no desenvolvimento)", "Exames e documentos, baixados por URL assinada")
+}
+
+System_Ext(whatsapp, "WhatsApp Cloud API", "Meta")
+System_Ext(twilio, "Twilio", "SMS")
+System_Ext(sentry, "Sentry", "Captura de erros")
+
+Rel(equipe, nginx, "Usa o painel", "HTTP, HTML")
+Rel(app_paciente, nginx, "Chama a API", "HTTP, REST/JSON, token Bearer")
+Rel(equipe, s3, "Baixa anexos por URL temporária", "HTTP GET, URL assinada")
+Rel(nginx, app, "Repassa as requisições", "FastCGI")
+Rel(app, postgres, "Lê e grava", "SQL, TCP (PDO pgsql)")
+Rel(app, redis, "Sessão, cache e limite de requisições", "RESP, TCP (predis)")
+Rel(app, s3, "Grava anexos", "API S3, HTTP")
+Rel(scheduler, postgres, "Busca clínicas e consultas próximas", "SQL, TCP (PDO pgsql)")
+Rel(scheduler, redis, "Trava e enfileira lembretes", "RESP, TCP (predis)")
+Rel(worker, redis, "Consome a fila", "RESP, TCP (predis)")
+Rel(worker, postgres, "Lê o agendamento e marca o envio", "SQL, TCP (PDO pgsql)")
+Rel(worker, whatsapp, "Envia o lembrete", "HTTPS, JSON")
+Rel(worker, twilio, "Envia o SMS de reserva", "HTTPS, formulário")
+Rel(app, sentry, "Envia exceções", "HTTPS")
+Rel(worker, sentry, "Envia exceções", "HTTPS")
+Rel(scheduler, sentry, "Envia exceções", "HTTPS")
+
+SHOW_LEGEND()
+@enduml

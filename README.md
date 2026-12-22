@@ -38,7 +38,7 @@ A pessoa que conduziu o trabalho decidiu o rumo: aprovou a lista de 13 decisões
 
 ## Prompts
 
-O trabalho começou com um pedido curto, "Vamos iniciar o desafio 10", e a escrita foi liberada com "Pode criar e escrever", depois da leitura do inventário. Os prompts que mais pesaram no resultado foram os da revisão. Foram redigidos pelo próprio Claude Code, a partir dos critérios do desafio.
+O trabalho começou com um pedido curto, "Vamos iniciar o desafio 10", e a escrita foi liberada com "Pode criar e escrever", depois da leitura do inventário. Os prompts que mais pesaram no resultado foram os da revisão.
 
 Para as ADRs:
 

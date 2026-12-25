@@ -4,7 +4,8 @@
 
 LAYOUT_TOP_DOWN()
 
-title Horalis: containers (C4, nível 2)
+title Horalis: containers (C4, nível 2), no ambiente descrito pelo repositório
+caption Em produção há registro de um balanceador e de duas instâncias da aplicação (2021 e 2022), sem configuração neste repositório
 
 Person(equipe, "Equipe da clínica", "Recepção, profissionais e administradores")
 System_Ext(app_paciente, "App do paciente", "Cliente da API")

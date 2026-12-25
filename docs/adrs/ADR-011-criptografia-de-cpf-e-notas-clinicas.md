@@ -7,7 +7,9 @@
 
 Depois do incidente de abril de 2022, o time avaliava juntar os dados de todas as clínicas numa base só. A DPO, Paula Mendes, respondeu à consulta em 03/05/2022: a LGPD não proíbe, mas a mudança altera o nível de proteção que vinha "de graça" pela separação. CPF e notas clínicas ficariam em texto claro ao lado dos de outras clínicas.
 
-A recepção também busca paciente por CPF o tempo todo, e isso precisava continuar funcionando.
+A DPO escreveu também que a recepção busca paciente por CPF "o tempo todo" e que isso precisava continuar funcionando. O código não mostra essa busca: até ali, o painel só buscava por nome, e a busca por CPF nasceu com o hash, em `98ff77d`.
+
+**Needs Input:** como a recepção buscava por CPF antes de `98ff77d`.
 
 ## Opções consideradas
 
@@ -24,12 +26,12 @@ Gravar `cpf` e `notas_clinicas` já criptografados pela aplicação. Ao lado do 
 ### Positivas
 
 - Quem lê a tabela diretamente vê só o texto cifrado.
-- A busca por CPF continua funcionando, pela comparação do hash.
+- O painel passou a ter busca por CPF, pela comparação do hash.
 - Abriu caminho para o schema único, que tinha esta decisão como condição ([ADR-012](ADR-012-schema-unico-com-tenant-id.md)).
 
 ### Negativas
 
-- O CPF não pode mais ser pesquisado diretamente: a busca exige a coluna `cpf_hash`.
+- O CPF cifrado não pode ser pesquisado diretamente: a busca exige a coluna `cpf_hash`.
 - Há duas chaves para guardar fora do banco, a da criptografia e a do hash.
 - Os dados existentes precisaram ser convertidos em todos os schemas (`1896d92`), e a coluna `cpf` mudou para `text`.
 

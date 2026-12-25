@@ -16,9 +16,9 @@ System_Ext(whatsapp, "WhatsApp Cloud API", "Meta: canal principal dos lembretes"
 System_Ext(twilio, "Twilio", "SMS: canal de reserva dos lembretes")
 System_Ext(sentry, "Sentry", "Captura de erros")
 
-Rel(equipe, horalis, "Gerencia agenda, pacientes e anexos", "HTTP, navegador")
+Rel(equipe, horalis, "Gerencia agenda, pacientes e anexos", "Navegador")
 Rel(paciente, app_paciente, "Vê horários, marca, reagenda e cancela")
-Rel(app_paciente, horalis, "Consulta e altera agendamentos", "REST, JSON sobre HTTP")
+Rel(app_paciente, horalis, "Consulta e altera agendamentos", "API REST, JSON")
 Rel(horalis, whatsapp, "Envia lembretes a quem aceitou", "HTTPS")
 Rel(horalis, twilio, "Envia lembretes por SMS", "HTTPS")
 Rel(horalis, sentry, "Envia exceções", "HTTPS")

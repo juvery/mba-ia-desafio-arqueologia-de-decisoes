@@ -20,18 +20,21 @@ Tornar o WhatsApp, pela Cloud API, o canal principal em todas as clínicas, com 
 
 Esta decisão emenda a [ADR-005](ADR-005-canal-de-lembrete-plugavel-com-sms.md): a interface `CanalLembrete` continua valendo, com um método novo que diz se o canal aceita o paciente, mas o canal único configurado por variável de ambiente dá lugar a uma cadeia, que tenta os canais em ordem.
 
+A data desta ADR é a do anúncio, feito às 10h. O commit que cria a cadeia (`16d93d2`) é das 16h do mesmo dia, embora a conversa das 10h05 já a descreva como pronta.
+
 ## Consequências
 
 ### Positivas
 
 - No piloto, as faltas caíram de 18% para 11%.
 - O job quase não mudou, porque o canal entrou como mais uma implementação da interface.
-- O SMS cobre o paciente sem aceite e a falha do WhatsApp.
+- O SMS cobre o paciente sem aceite e o erro na chamada à API do WhatsApp.
 
 ### Negativas
 
 - O envio pelo WhatsApp depende do aceite de cada paciente, registrado no cadastro.
 - O texto depende de um template aprovado pela Meta.
+- O código não recebe o status de entrega: uma mensagem aceita pela Meta e não entregue não gera SMS.
 - São dois provedores externos para configurar, em `config/lembretes.php`.
 
 ## O que falta saber

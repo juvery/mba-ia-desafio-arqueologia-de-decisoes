@@ -31,9 +31,9 @@ A unificação só começaria com a criptografia da [ADR-011](ADR-011-criptograf
 ### Divergência entre as fontes
 
 - **Ata de 20/05/2022:** o motivo é o deploy. A economia com um RDS menor foi citada como efeito colateral e "não foi motivo da escolha"; o Rafael pediu para não vender a mudança como economia.
-- **Canal #geral, 17/10/2023:** a Helena escreve que "a unificação do banco foi pra economizar no RDS". O Thiago responde que a conta caiu bastante depois disso.
+- **Canal #geral, 17/10/2023:** a Helena escreve que "a unificação do banco foi pra economizar no RDS". O Thiago responde: "sim, a conta caiu bastante depois disso".
 
-Esta ADR adota a ata. Ela é do dia da decisão, foi escrita por quem participou, compara as opções e nega a economia de forma expressa. A mensagem de 2023 veio 17 meses depois, de quem não estava na reunião, e a resposta do Thiago confirma a queda da conta, não o motivo. O postmortem reforça a ata: a avaliação nasceu do incidente de deploy.
+Esta ADR adota a ata. Ela é do dia da decisão, foi escrita por quem participou, compara as opções e nega a economia de forma expressa. A mensagem de 2023 veio 17 meses depois, de quem não estava na reunião. O Thiago estava, e o "sim" dele confirma a queda da conta, sem deixar claro se vale também para o motivo. Na ata, foi ele quem citou o RDS menor, como efeito colateral. O postmortem reforça a ata: a avaliação nasceu do incidente de deploy.
 
 ## Consequências
 
@@ -46,13 +46,16 @@ Esta ADR adota a ata. Ela é do dia da decisão, foi escrita por quem participou
 ### Negativas
 
 - A separação física deixou de existir. Uma consulta que fuja do escopo global (SQL cru, `DB::table`, `withoutGlobalScopes`) pode trazer dados de outra clínica. A mitigação combinada foram testes de isolamento e revisão obrigatória desses usos.
+- O escopo só filtra quando há clínica no contexto, que o middleware define na requisição. O job de lembrete e os comandos consultam sem ele e dependem de filtro próprio.
 - O comando de cópia não leva os tokens do app e avisa que os pacientes "vão precisar entrar de novo" (`f60eb60`).
 - A reescrita do comando de lembretes, na unificação, passou a comparar horários em UTC. Os lembretes saíram 3 horas adiantados até a correção de 08/11/2022 (`81c9949`).
 
-## Diferença entre a ata e o código
+## Diferenças entre as fontes e o código
 
 - **Clínica na API.** A ata prevê a identificação pelo token. Na unificação (`827b1b7`), a API ainda usava o cabeçalho `X-Clinica`. O dono do token só passou a valer em `9356b12`, de 12/07/2022.
 - **Jobs.** A ata prevê que carreguem o `tenant_id` no payload. O job de lembrete já levava a clínica, e a unificação a retirou: `app/Jobs/EnviarLembreteAgendamento.php` leva só o identificador do agendamento.
+- **Testes.** A ata pede testes de que nenhuma rota, consulta ou job veja dados de outra clínica. Os testes de isolamento cobrem rotas do painel e da API e a criação de paciente. Nenhum cobre o job.
+- **Datas.** O Thiago deu a janela de migração como concluída em 27/06/2022, e o commit que remove o schema por clínica (`827b1b7`) é do dia seguinte. As fontes não dizem que versão estava em produção na janela.
 
 **Needs Input:** por que a clínica foi retirada do job, em vez de mantida como previa a ata.
 

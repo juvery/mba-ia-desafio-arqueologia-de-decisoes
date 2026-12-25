@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Data:** 2021-06-07
+- **Relates to:** [ADR-004](ADR-004-fila-no-redis-com-worker-dedicado.md)
 
 ## Contexto e problema
 
@@ -20,7 +21,7 @@ As fontes mostram sinais de aperto nesse servidor, sem ligá-los à decisão: o 
 
 Mover a produção para a AWS: banco no RDS, Redis no ElastiCache, aplicação e worker. A VPS seria desligada em 30/06/2021.
 
-A data desta ADR é a do anúncio, o primeiro registro explícito da migração. O commit `69b2887`, de 11/05/2021, já preparava a aplicação para ficar atrás de um balanceador.
+A data desta ADR é a do anúncio, o primeiro registro explícito da migração. O commit `69b2887`, de 11/05/2021, já preparava a aplicação para ficar atrás de um balanceador. Essa configuração de proxies se perdeu em `40d1dc9`, no upgrade para o Laravel 10, sem que o commit cite a mudança; o efeito está nos riscos do [HLD](../HLD.md).
 
 **Needs Input:** quando a decisão foi tomada e por quem.
 
@@ -34,10 +35,9 @@ A data desta ADR é a do anúncio, o primeiro registro explícito da migração.
 ### Negativas
 
 - A segunda instância expôs o que dependia do servidor único: anexos em disco local e sessão em arquivo pararam de funcionar entre instâncias ([ADR-009](ADR-009-anexos-no-s3-com-url-temporaria.md) e [ADR-010](ADR-010-sessoes-no-redis.md)).
-- O limite de conexões do RDS era preocupação em 2022.
 
 ## Evidências
 
-- Commits: `69b2887` (2021-05-11, configuração para o balanceador), `cad4e26` (2021-06-08, remove o deploy da VPS), `d93c79b` (2021-06-15, scheduler em contêiner próprio, no lugar do cron da VPS removido em `cad4e26`).
+- Commits: `69b2887` (2021-05-11, configuração para o balanceador), `cad4e26` (2021-06-08, remove o deploy da VPS), `d93c79b` (2021-06-15, scheduler em contêiner próprio no `docker-compose.yml`), `40d1dc9` (2023-07-11, desfaz a configuração de proxies).
 - Arquivos: `app/Http/Middleware/TrustProxies.php`, `docker-compose.yml`; `scripts/deploy.sh` e `scripts/crontab`, hoje só no histórico.
-- Rastros: `contexto/slack/arquitetura.md` (2020-02-12 10:15 a 10:19, 2020-05-06 14:20, 2021-06-07 09:35 e 2021-08-10 09:12); `contexto/atas/2022-05-20-reuniao-tenancy.md` (opção b); `docs/ARQUITETURA.md` (seção "Infraestrutura"); `docs/postmortems/2022-04-12-deploy-travado.md` (seção "Contexto da infraestrutura").
+- Rastros: `contexto/slack/arquitetura.md` (2020-02-12 10:15 a 10:19, 2020-05-06 14:20, 2021-06-07 09:35 e 2021-08-10 09:12); `docs/ARQUITETURA.md` (seção "Infraestrutura"); `docs/postmortems/2022-04-12-deploy-travado.md` (seção "Contexto da infraestrutura").

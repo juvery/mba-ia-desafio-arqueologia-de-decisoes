@@ -19,12 +19,12 @@ Para usar um agente de IA neste código, dê a ele o HLD primeiro. As ADRs expli
 |---|---|
 | Claude Code com o modelo Opus 5.6 | Leitura das fontes, inventário, redação de todos os documentos, script de conferência e correções |
 | Um segundo modelo, como consultor do Claude Code | Leitura crítica da lista de decisões antes da escrita |
-| Três subagentes com o modelo Sonnet | Revisão independente, só leitura, contra as fontes. Não receberam o inventário nem as conclusões de quem escreveu |
+| Subagentes com o modelo Sonnet, três por rodada | Duas rodadas de revisão independente, só leitura, contra as fontes. Não receberam o inventário nem as conclusões de quem escreveu |
 | Plugins `adrs-management` e `diagrams-generator` do professor | Lidos como referência, sem instalar. Deles vieram a regra dos 3 Es como filtro, a marcação de lacunas e as regras de C4 em PlantUML |
 
 Os plugins não foram usados como estão. O gerador de ADRs proíbe detalhes que o enunciado pede e detecta substituição por semelhança de palavras e intervalo de tempo, quando aqui só vale o que a fonte sustenta. O gerador de C4 parte de um FDD, que não existe neste repositório; no lugar dele, os diagramas partiram do código e do `docker-compose.yml`.
 
-A pessoa que conduziu o trabalho decidiu o rumo: aprovou a lista de 13 decisões, os descartes e a permanência do Sentry fora das ADRs antes de qualquer documento ser escrito.
+A pessoa que conduziu o trabalho decidiu o rumo: aprovou a lista de 13 decisões, os descartes e a permanência do Sentry fora das ADRs antes de qualquer documento ser escrito. Também adaptou os prompts da última rodada de revisão, que estão abaixo.
 
 ## Como o trabalho foi organizado
 
@@ -33,59 +33,121 @@ A pessoa que conduziu o trabalho decidiu o rumo: aprovou a lista de 13 decisões
 3. **Inventário.** Antes de qualquer documento, uma tabela com cada decisão, a data, a fonte que sustenta a data, as relações, as lacunas e as divergências entre fontes. A lista foi aprovada nesse ponto.
 4. **Conferidor.** Um script fora do repositório repete os critérios verificáveis do desafio: hashes e caminhos no histórico, data de cada ADR contra os commits e rastros citados, numeração, relações nos dois lados e setas do grafo contra os metadados. Ele foi testado com erros plantados antes de ser usado. A checagem de caminhos evitou, por exemplo, citar a pasta local de anexos, que aparece no Slack e no documento de 2019, mas nunca esteve no git. No fim, uma segunda checagem comparou cada citação entre aspas com o texto das fontes e achou duas alteradas.
 5. **Escrita.** Na ordem: ADRs, índice, HLD, C1, C2 e C3. Os diagramas foram compilados com o `-checkonly` do PlantUML assim que ficaram prontos, e também com um diagrama quebrado de propósito, para confirmar que o teste acusa erro.
-6. **Revisão independente.** Cada achado dos revisores foi conferido no código ou no diff antes de virar correção.
+6. **Revisão independente.** Foram duas rodadas, a segunda com os prompts da seção seguinte. Cada achado dos revisores foi conferido no código ou no diff antes de virar correção.
 7. **README**, por último, a partir de um diário mantido durante o trabalho.
 
 ## Prompts
 
-O trabalho começou com um pedido curto, "Vamos iniciar o desafio 10", e a escrita foi liberada com "Pode criar e escrever", depois da leitura do inventário. Os prompts que mais pesaram no resultado foram os da revisão.
+O trabalho começou com um pedido curto, "Vamos iniciar o desafio 10", e a escrita foi liberada com "Pode criar e escrever", depois da leitura do inventário.
 
-Para as ADRs:
+Adaptei os dois prompts abaixo a partir dos usados na primeira rodada de revisão, e eles conduziram a última. Eles pedem a leitura integral, frase por frase, a separação entre fato, inferência e falta de evidência e, no HLD, a tentativa de derrubar cada risco.
 
-```text
-Você é revisor independente de ADRs reconstruídas. Só leitura: não edite, não crie
-arquivos no repositório, não faça commit.
-
-Fontes permitidas: o código, o histórico (`git log`, `git show <hash>`), contexto/,
-docs/ARQUITETURA.md e docs/postmortems/.
-
-Para cada ADR, pegue frase por frase e procure a fonte que a sustenta. Aponte só
-problemas concretos:
-1. motivo, alternativa ou consequência que nenhuma fonte diz (invenção ou inferência
-   apresentada como fato);
-2. citação ou número que não confere com a fonte, ou hash cujo diff não mostra o que
-   a ADR afirma;
-3. horário ou data de rastro errado;
-4. divergência entre fontes que a ADR não registrou;
-5. lacuna que deveria estar como Needs Input e não está, ou Needs Input que uma fonte
-   responde;
-6. relação entre ADRs sem sustentação, ou relação sustentada que falta;
-7. opinião do autor ou decisão nova.
-
-Para cada problema: arquivo, frase exata, o que a fonte diz (arquivo e horário, ou
-hash) e a correção sugerida, com gravidade alta, média ou baixa. Não elogie nem
-resuma os documentos.
-```
-
-Para o HLD e os diagramas:
+Para as ADRs e o índice, usado por dois revisores:
 
 ```text
-Você é revisor independente de documentação de arquitetura. Só leitura: não edite,
-não crie arquivos no repositório, não faça commit, não suba containers.
+Atue como revisor independente de ADRs (Architecture Decision Records) reconstruídas,
+com o objetivo de validar a fidelidade de seu conteúdo às evidências disponíveis.
+Trabalhe exclusivamente em modo de leitura: não edite, crie, exclua ou modifique
+arquivos no repositório e não realize commits.
 
-Confira cada afirmação no código do HEAD (app/, config/, routes/,
-database/migrations/, docker/, docker-compose.yml, tests/) e, quando o documento
-falar de produção, nos rastros de contexto/ e docs/. Aponte só problemas concretos:
-1. afirmação falsa ou imprecisa sobre o código (status HTTP, limites, tabelas,
-   colunas, índices, comportamento de middleware, fila, cache, transação);
-2. mecanismo, componente ou tecnologia que não existe mais e aparece como atual;
-3. container, sistema externo, componente ou relação que existe hoje e está
-   faltando, ou protocolo errado no C2;
-4. risco da seção 10 cuja evidência não se confirma no código: tente derrubar cada um;
-5. contradição entre o HLD e os diagramas.
+Utilize exclusivamente as seguintes fontes de evidência: código-fonte, histórico do Git
+(`git log` e `git show <hash>`), conteúdo do diretório `contexto/`, arquivo
+`docs/ARQUITETURA.md` e documentos do diretório `docs/postmortems/`.
+
+Analise integralmente cada ADR, frase por frase, identificando e verificando as
+evidências que sustentam cada afirmação. Não considere uma afirmação verdadeira apenas
+por parecer tecnicamente coerente ou plausível. Diferencie rigorosamente fatos
+documentados, inferências e informações sem sustentação nas fontes permitidas.
+
+Identifique e reporte exclusivamente problemas concretos, incluindo motivos,
+alternativas ou consequências sem sustentação documental; invenções ou inferências
+apresentadas como fatos; citações, valores ou informações divergentes das fontes
+originais; referências a hashes cujos diffs não comprovam as afirmações da ADR; datas ou
+horários incorretos nos rastros históricos; divergências entre fontes que não foram
+explicitamente registradas; lacunas de informação que deveriam estar classificadas como
+`Needs Input`; itens classificados como `Needs Input` que já possuem respostas nas
+fontes disponíveis; relações entre ADRs sem evidências que as sustentem; relações
+comprovadas pelas fontes que não foram registradas; opiniões introduzidas pelo autor da
+reconstrução; e inclusão de novas decisões que não correspondam às decisões
+originalmente tomadas.
+
+Para cada problema identificado, informe o caminho do arquivo da ADR, a frase exata
+analisada, a descrição objetiva da inconsistência, o conteúdo da evidência encontrada, a
+referência precisa à fonte (arquivo e horário do registro ou hash do commit), a correção
+sugerida e a classificação de gravidade como alta, média ou baixa.
+
+Nos casos de ausência de evidências, indique quais fontes foram consultadas e deixe
+explícito que não foi encontrada sustentação para a afirmação, sem concluir que ela é
+necessariamente falsa.
+
+As correções sugeridas devem respeitar estritamente as evidências disponíveis, sem
+introduzir novas interpretações, opiniões, decisões ou informações não comprovadas.
+
+Garanta que todas as ADRs sejam revisadas integralmente e com o mesmo rigor, sem limitar
+a análise a uma amostragem de documentos ou afirmações.
+
+Apresente exclusivamente os problemas concretos identificados. Não inclua elogios,
+resumos dos documentos, comentários genéricos ou avaliações positivas. Não realize
+nenhuma alteração: sua responsabilidade limita-se à revisão independente e à
+apresentação fundamentada dos achados e das respectivas sugestões de correção.
 ```
 
-Os dois blocos trazem o texto usado, sem os caminhos locais e sem a lista de arquivos de cada revisor.
+Para o HLD e os diagramas, usado por um revisor:
+
+```text
+Atue como revisor independente de documentação de arquitetura, com o objetivo de
+verificar a fidelidade dos documentos à implementação atual do sistema. Trabalhe
+exclusivamente em modo de leitura: não edite, crie, exclua ou modifique arquivos no
+repositório, não realize commits e não suba containers.
+
+Verifique individualmente cada afirmação da documentação, confrontando-a com o código
+correspondente ao HEAD atual do repositório, especialmente com os diretórios `app/`,
+`config/`, `routes/`, `database/migrations/`, `docker/` e `tests/`, além do arquivo
+`docker-compose.yml`. Quando a documentação apresentar afirmações relacionadas ao
+ambiente de produção, utilize também os rastros históricos e as evidências disponíveis
+nos diretórios `contexto/` e `docs/`.
+
+Identifique e reporte exclusivamente problemas concretos, incluindo afirmações falsas ou
+imprecisas sobre a implementação, como códigos de status HTTP, limites, tabelas,
+colunas, índices, comportamento de middlewares, filas, cache e transações; mecanismos,
+componentes ou tecnologias que não existem mais, mas continuam documentados como atuais;
+containers, sistemas externos, componentes ou relações existentes na arquitetura atual
+que não foram documentados; protocolos incorretamente representados no diagrama C2;
+riscos descritos na seção 10 cujas evidências não se confirmam no código; e contradições
+entre o HLD (High-Level Design) e os diagramas de arquitetura.
+
+Analise individualmente todos os riscos descritos na seção 10, procurando ativamente
+evidências que possam refutá-los. Não se limite a buscar elementos que confirmem os
+riscos documentados. Verifique se existem mecanismos, controles ou comportamentos
+implementados que invalidem, reduzam ou alterem as condições descritas.
+
+Diferencie rigorosamente o comportamento comprovado pelo código, o comportamento
+documentado do ambiente de produção e as inferências. Não trate configurações locais,
+configurações padrão ou comportamentos previstos no código como evidências suficientes
+do funcionamento efetivo em produção.
+
+Para cada problema identificado, informe o caminho do documento, a seção correspondente,
+a afirmação exata ou o elemento do diagrama questionado, a descrição objetiva da
+inconsistência, as evidências encontradas com referências precisas aos arquivos e às
+linhas correspondentes, a correção sugerida e a classificação de gravidade como alta,
+média ou baixa.
+
+Quando não houver evidências suficientes para confirmar ou refutar uma afirmação,
+explicite essa limitação, sem apresentar suposições como fatos.
+
+Garanta que toda a documentação de arquitetura, incluindo o HLD, os diagramas e os
+riscos da seção 10, seja revisada integralmente, sem limitar a análise a uma amostragem.
+
+Apresente exclusivamente os problemas concretos identificados e devidamente
+fundamentados. Não inclua elogios, resumos dos documentos, comentários genéricos,
+sugestões de evolução arquitetural ou propostas de novas funcionalidades. Não realize
+nenhuma alteração: sua responsabilidade limita-se à revisão independente e à
+apresentação dos achados e das respectivas sugestões de correção.
+```
+
+O texto é o usado, só com as linhas quebradas para caber na página. Cada revisor recebeu junto a lista de arquivos do seu escopo e a orientação de não ler este README nem outras revisões.
+
+A rodada trouxe 36 apontamentos: 27 sobre as ADRs e o índice, e 9 sobre o HLD e os diagramas. Conferidos um a um, 35 procediam, no todo ou em parte, e viraram correção. O recusado pedia para registrar no índice um detalhe de configuração que coube melhor na [ADR-008](docs/adrs/ADR-008-migracao-da-vps-para-a-aws.md).
 
 ## Onde a IA errou
 
@@ -107,7 +169,12 @@ Os dois blocos trazem o texto usado, sem os caminhos locais e sem a lista de arq
 **4. A clínica na API, "pelo dono do token".** A primeira versão da [ADR-012](docs/adrs/ADR-012-schema-unico-com-tenant-id.md) descrevia a unificação como a ata a planejou, como se o código tivesse saído igual.
 
 - **Evidência:** no diff de `827b1b7`, a API ainda identifica a clínica pelo cabeçalho `X-Clinica`. O dono do token só vale a partir de `9356b12`, duas semanas depois.
-- **Correção:** a ADR ganhou uma seção com as diferenças entre a ata e o código.
+- **Correção:** a ADR ganhou uma seção com as diferenças entre as fontes e o código.
+
+**5. A busca por CPF que "continua funcionando".** A [ADR-011](docs/adrs/ADR-011-criptografia-de-cpf-e-notas-clinicas.md) repetia a DPO, como se o painel já tivesse essa busca antes da criptografia. A segunda rodada de revisão apontou o erro.
+
+- **Evidência:** antes de `98ff77d`, o painel só filtrava pacientes por nome. A rota e o formulário de busca por CPF nascem nesse commit, junto com o hash.
+- **Correção:** a frase passou a ser atribuída à DPO, a diferença para o código ficou registrada, e entrou um Needs Input sobre como a recepção buscava antes.
 
 ## Como conferir
 

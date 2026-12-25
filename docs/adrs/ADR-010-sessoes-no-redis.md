@@ -11,7 +11,7 @@ A sessão do painel ficava em arquivo, no servidor. Com a segunda instância atr
 
 ## Opções consideradas
 
-1. **Manter a sessão em arquivo, com uma instância só.** Foi o paliativo do dia, até a mudança ficar pronta.
+1. **Manter a sessão em arquivo, com uma instância só.** Foi o paliativo de 10 a 18/08/2021. Nenhuma fonte mostra que tenha sido avaliado como solução definitiva.
 2. **Guardar a sessão no Redis**, que já existia no ElastiCache.
 
 **Needs Input:** as fontes não registram outra alternativa, como sessão no banco ou afinidade de sessão no balanceador.

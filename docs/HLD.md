@@ -89,7 +89,7 @@ No reagendamento, o app manda `reagendar_de` no mesmo POST. O agendamento anteri
 ### Lembretes
 
 1. A cada 10 minutos, o scheduler roda `lembretes:enfileirar`. Para cada clínica, o comando seleciona as consultas das próximas 24 horas, no fuso dela, que estão agendadas ou confirmadas e ainda sem lembrete.
-2. Uma trava de uma hora no cache, por agendamento, evita enfileirar duas vezes.
+2. Uma trava de uma hora no cache, por agendamento, evita enfileirar de novo dentro desse período. Depois dele, uma consulta ainda sem lembrete volta à fila, mesmo que o job anterior tenha esgotado as tentativas.
 3. O worker consome a fila `notificacoes`. O job tem 3 tentativas, limite de 30 segundos e esperas de 30 e 120 segundos entre elas. O código declara ainda uma espera de 300 segundos, que 3 tentativas não chegam a usar.
 4. O envio tenta o WhatsApp, se o paciente aceitou. Sem o aceite, ou se falhar, tenta o SMS.
 5. Quando o canal retorna sem erro, o job grava `lembrete_enviado_em`. O campo indica que o canal concluiu o processamento, não que o paciente recebeu a mensagem. No `.env.example`, os dois canais usam o driver `log`: a mensagem vai só para o log, e o campo é preenchido do mesmo jeito.
@@ -111,6 +111,8 @@ erDiagram
   servicos ||--o{ agendamentos : ""
   agendamentos ||--o{ anexos : ""
   pacientes ||--o{ lista_espera : ""
+  profissionais |o--o{ lista_espera : ""
+  servicos |o--o{ lista_espera : ""
   pacientes ||--o{ personal_access_tokens : "tokens do app"
 ```
 
@@ -149,7 +151,7 @@ REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md
 ### Painel e operação
 
 - Painel web, com login por sessão em `/login`. As páginas são `/agenda`, `/agendamentos/novo`, `/pacientes`, `/pacientes/{id}`, `/profissionais` e `/lista-espera`.
-- Ações do painel: `POST /agendamentos`, `PATCH /agendamentos/{id}/status`, `POST /agendamentos/{id}/anexos`, `GET /anexos/{id}`, `POST /pacientes` e `GET /pacientes/busca`.
+- Ações do painel: `POST /logout`, `POST /agendamentos`, `PATCH /agendamentos/{id}/status`, `POST /agendamentos/{id}/anexos`, `GET /anexos/{id}`, `POST /pacientes` e `GET /pacientes/busca`.
 - `GET /health`, que responde `{"status":"ok"}` sem consultar o banco. A rota está no grupo `web`, que abre sessão, então depende do Redis.
 
 ## 7. Escalabilidade
@@ -158,14 +160,14 @@ REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md
 - **Banco.** Uma migration roda uma vez para todas as clínicas. As tabelas crescem com a soma das clínicas, e há índice em `tenant_id`, em `(profissional_id, inicio)` e em `cpf_hash`.
 - **Lembretes.** O envio é assíncrono, e a fila `notificacoes` pode ter mais workers. O enfileiramento percorre as clínicas em sequência, num comando só.
 - **Redis.** Fila, sessão e cache dividem o mesmo serviço.
-- **Limite da API.** 60 requisições por minuto, por usuário ou por IP quando não há login.
+- **Limite da API.** 60 requisições por minuto: por paciente nas rotas autenticadas e por IP na emissão do token. Uma requisição recusada com 401 não entra na conta, porque a autenticação vem antes.
 
 ## 8. Segurança
 
 - **Separação entre clínicas.** Filtro global por `tenant_id`, com testes em `tests/Feature/Tenancy/IsolamentoEntreClinicasTest.php`.
 - **Dados pessoais.** O CPF é dado pessoal; as notas clínicas, por serem dados de saúde, são dados pessoais sensíveis pela LGPD. A aplicação cifra os dois. A busca por CPF usa HMAC-SHA256 com chave própria (`CPF_HASH_KEY`).
 - **Autenticação.** Sessão para a equipe e token opaco para o paciente. As senhas são guardadas com hash.
-- **Anexos.** Em produção, o bucket foi criado com bloqueio de acesso público e criptografia (`contexto/slack/arquitetura.md`, 2021-08-10); o repositório não tem essa configuração. O acesso é por URL assinada de 10 minutos, gerada depois de verificar a clínica. O upload aceita PDF, JPG, PNG e TXT de até 10 MB.
+- **Anexos.** Para produção, o combinado foi um bucket com bloqueio de acesso público e criptografia, dado como pronto dois dias depois (`contexto/slack/arquitetura.md`, 2021-08-10 e 2021-08-12). O repositório não tem essa configuração. O acesso é por URL assinada de 10 minutos, gerada depois de verificar a clínica. O upload aceita PDF, JPG, PNG e TXT de até 10 MB.
 - **Formulários.** O painel usa a proteção contra CSRF do Laravel.
 
 ## 9. Observabilidade
@@ -185,7 +187,7 @@ Observações da leitura do código em dezembro de 2026. Nenhuma foi corrigida, 
 | O filtro de clínica só age quando há clínica definida | `app/Tenancy/TenantScope.php` | No worker e no scheduler não há clínica no contexto. Uma consulta nova que esqueça o filtro manual lê dados de todas |
 | `tenant_id` aceita nulo nas tabelas migradas em 2022 | `database/migrations/2022_06_09_162000_add_tenant_id_to_tabelas_da_clinica.php` | Uma linha criada sem clínica some das telas e não é barrada pelo banco |
 | A confiança no balanceador se perdeu no upgrade para o Laravel 10 | `40d1dc9` trocou `$proxies = '*'` por `$proxies` vazio em `app/Http/Middleware/TrustProxies.php`, sem citar a mudança | Atrás de um balanceador, a aplicação enxerga o IP dele: o limite por IP do login da API passa a ser dividido por todos, e as URLs podem sair com `http` |
-| O painel verifica conflito de horário sem trava | `app/Http/Controllers/AgendamentoController.php`; a API usa `lockForUpdate` | Duas marcações simultâneas podem ocupar o mesmo horário |
+| O painel verifica conflito de horário sem trava | `app/Http/Controllers/AgendamentoController.php`; a API usa `lockForUpdate` | Duas marcações simultâneas podem ocupar o mesmo horário. Reativar uma consulta cancelada, pela mudança de status, também não verifica conflito |
 | Os papéis da equipe não restringem nada | `ehAdmin()` em `app/Models/User.php` não é usado | Qualquer usuário da clínica acessa todas as telas, inclusive notas clínicas |
 | Os tokens do app não expiram, e o código não tem como revogá-los | `expiration` nulo em `config/sanctum.php`; nenhuma rota ou comando apaga tokens | Um celular perdido continua com acesso até alguém apagar no banco todos os tokens dele, que o nome do dispositivo não basta para identificar |
 | O login do painel não tem limite de tentativas | `routes/web.php` | Tentativas de senha em série |
@@ -194,5 +196,5 @@ Observações da leitura do código em dezembro de 2026. Nenhuma foi corrigida, 
 | Os feriados móveis param em 2020 | `config/feriados.php` | A agenda oferece horários em feriados como Carnaval e Sexta-feira Santa |
 | Nenhum comando cria clínica nova | Só os seeders criam registros em `tenants` | A entrada de clientes depende de um processo fora do repositório |
 | O driver `log` grava telefone e mensagem | `app/Lembretes/Canais/LogCanal.php` | É o padrão quando a variável de ambiente falta: os lembretes não saem, mas ficam marcados como enviados, e dados de pacientes vão para o log |
-| A subida do container de aplicação roda as migrations e o seed | `docker/entrypoint.sh` | Serve ao desenvolvimento. Se a mesma imagem for para produção, cada instância migra o banco ao subir |
+| A subida do container de aplicação roda as migrations e o seed | `docker/entrypoint.sh` | Serve ao desenvolvimento. Se a mesma imagem for para produção, cada instância migra o banco ao subir. O seed só age num banco sem clínicas, e aí cria contas de demonstração com senha fixa |
 | O job de lembrete não leva a clínica, embora a ata de 2022 previsse isso | `app/Jobs/EnviarLembreteAgendamento.php` | O isolamento no worker depende só do identificador do agendamento |

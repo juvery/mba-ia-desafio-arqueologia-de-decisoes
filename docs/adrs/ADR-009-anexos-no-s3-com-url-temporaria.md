@@ -11,10 +11,12 @@ Exames e documentos enviados pela recepção ficavam no disco local do servidor.
 
 ## Opções consideradas
 
-1. **Manter os anexos no disco local, com uma instância só.** Foi o paliativo do dia, até a mudança ficar pronta.
+1. **Manter os anexos no disco local, com uma instância só.** Foi o paliativo de 10 a 18/08/2021. Nenhuma fonte mostra que tenha sido avaliado como solução definitiva.
 2. **Mover os anexos para o S3**, com download por URL pré-assinada.
 
 **Needs Input:** as fontes não registram outra alternativa de armazenamento compartilhado. O Rafael já trouxe o S3 como solução.
+
+Há uma diferença de horário entre as fontes: o commit que cria o disco S3 (`72295a3`) é das 10h40 de 10/08/2021, e a mensagem que propõe o S3 é das 11h05. Nada nas fontes a explica.
 
 ## Decisão
 

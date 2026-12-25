@@ -27,7 +27,7 @@ Nenhuma fonte discute as consequências desta escolha. As que seguem são observ
 ### Positivas
 
 - O isolamento por schema decidido no dia seguinte ([ADR-003](ADR-003-um-schema-por-clinica.md)) foi feito dentro de um banco só, com a troca do `search_path` da conexão, recurso do Postgres (`7a4da6a`).
-- O banco continuou o mesmo quando o modelo de isolamento mudou, em 2022, e nas trocas de versão até a 16 (`c83bd4a`).
+- O banco continuou o mesmo quando o modelo de isolamento mudou, em 2022, e nas trocas de versão do ambiente de desenvolvimento até a 16 (`c83bd4a`).
 
 ### Negativas
 

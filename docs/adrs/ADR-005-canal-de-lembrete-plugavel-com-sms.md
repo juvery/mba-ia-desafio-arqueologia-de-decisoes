@@ -7,7 +7,7 @@
 
 ## Contexto e problema
 
-O lembrete só saía por e-mail. A Helena ouviu de seis clínicas que o paciente não lê e-mail, e uma delas mediu faltas de 22% em fevereiro de 2020. As clínicas pediam SMS, e muitas pediam WhatsApp.
+O lembrete só saía por e-mail. A Helena ouviu de seis clínicas que o paciente não lê e-mail, e a Odonto Vila Mariana mediu faltas de 22% em fevereiro de 2020. As clínicas pediam SMS, e muitas pediam WhatsApp.
 
 ## Opções consideradas
 
@@ -23,6 +23,8 @@ Para ligar o canal ao job, a alternativa descartada foi chamar o Twilio diretame
 
 Criar a interface `CanalLembrete`, usada pelo job da fila. O e-mail vira uma implementação e o SMS pelo Twilio, outra. O canal é um só para todas as clínicas, configurado por variável de ambiente.
 
+O SMS entrou em produção em 16/03/2020 só nas três clínicas parceiras, com o resto previsto para a semana seguinte. **Needs Input:** como ele ficou restrito a elas, se o canal era o mesmo para todas.
+
 ## Consequências
 
 ### Positivas
@@ -37,6 +39,6 @@ Criar a interface `CanalLembrete`, usada pelo job da fila. O e-mail vira uma imp
 
 ## Evidências
 
-- Commits: `850b301` (2020-03-10, interface de canal), `8aad430` (2020-03-12, SMS pelo Twilio), `ecca671` (2020-03-16, configuração por variável de ambiente), `4c4d6a8` (2020-05-06, testes dos canais).
+- Commits: `850b301` (2020-03-10, interface de canal), `8aad430` (2020-03-12, SMS pelo Twilio e canal escolhido por variável de ambiente), `ecca671` (2020-03-16, SMS como canal padrão), `4c4d6a8` (2020-05-06, testes dos canais).
 - Arquivos: `app/Lembretes/CanalLembrete.php`, `app/Lembretes/Canais/SmsTwilio.php`, `config/lembretes.php`; `app/Lembretes/Canais/EmailCanal.php`, hoje só no histórico.
 - Rastros: `contexto/slack/arquitetura.md` (2020-03-10 10:02 a 2020-03-16 11:47); `contexto/slack/geral.md` (2023-09-12 10:05 a 10:18).

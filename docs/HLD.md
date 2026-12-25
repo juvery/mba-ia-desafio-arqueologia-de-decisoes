@@ -148,7 +148,8 @@ REST, com a versão na URL ([ADR-006](adrs/ADR-006-api-rest-com-versao-na-url.md
 
 ### Painel e operação
 
-- Painel web em `/agenda`, `/agendamentos`, `/anexos`, `/pacientes`, `/profissionais` e `/lista-espera`, com login por sessão.
+- Painel web, com login por sessão em `/login`. As páginas são `/agenda`, `/agendamentos/novo`, `/pacientes`, `/pacientes/{id}`, `/profissionais` e `/lista-espera`.
+- Ações do painel: `POST /agendamentos`, `PATCH /agendamentos/{id}/status`, `POST /agendamentos/{id}/anexos`, `GET /anexos/{id}`, `POST /pacientes` e `GET /pacientes/busca`.
 - `GET /health`, que responde `{"status":"ok"}` sem consultar o banco. A rota está no grupo `web`, que abre sessão, então depende do Redis.
 
 ## 7. Escalabilidade

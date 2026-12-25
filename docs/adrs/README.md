@@ -12,15 +12,15 @@ Para saber como o sistema é hoje, leia o [HLD](../HLD.md). Uma ADR com status S
 | 002 | [Monólito em Laravel com telas em Blade](ADR-002-monolito-laravel-com-blade.md) | Accepted | 2019-04-02 | |
 | 003 | [Um schema do banco por clínica](ADR-003-um-schema-por-clinica.md) | Superseded | 2019-04-02 | Divergência sobre a origem |
 | 004 | [Fila no Redis com worker dedicado](ADR-004-fila-no-redis-com-worker-dedicado.md) | Accepted | 2020-02-12 | |
-| 005 | [Canal de lembrete plugável, com SMS](ADR-005-canal-de-lembrete-plugavel-com-sms.md) | Accepted | 2020-03-10 | Needs Input: outros provedores |
-| 006 | [API REST com a versão na URL](ADR-006-api-rest-com-versao-na-url.md) | Accepted | 2021-02-17 | Needs Input: por que não GraphQL e o que pede uma v2 |
-| 007 | [Sanctum para autenticar o app](ADR-007-sanctum-para-autenticar-o-app.md) | Accepted | 2021-02-17 | Needs Input: alcance de "um token por dispositivo" |
+| 005 | [Canal de lembrete plugável, com SMS como primeiro canal novo](ADR-005-canal-de-lembrete-plugavel-com-sms.md) | Accepted | 2020-03-10 | Needs Input: outros provedores |
+| 006 | [API REST no monólito, com a versão na URL](ADR-006-api-rest-com-versao-na-url.md) | Accepted | 2021-02-17 | Needs Input: por que não GraphQL e o que pede uma v2 |
+| 007 | [Sanctum com token opaco para autenticar o app do paciente](ADR-007-sanctum-para-autenticar-o-app.md) | Accepted | 2021-02-17 | Needs Input: alcance de "um token por dispositivo" |
 | 008 | [Migração da VPS para a AWS](ADR-008-migracao-da-vps-para-a-aws.md) | Accepted | 2021-06-07 | Needs Input: motivo, alternativas, quem e quando |
-| 009 | [Anexos no S3 com URL temporária](ADR-009-anexos-no-s3-com-url-temporaria.md) | Accepted | 2021-08-10 | Needs Input: alternativas |
+| 009 | [Anexos no S3, com download por URL temporária](ADR-009-anexos-no-s3-com-url-temporaria.md) | Accepted | 2021-08-10 | Needs Input: alternativas |
 | 010 | [Sessões do painel no Redis](ADR-010-sessoes-no-redis.md) | Accepted | 2021-08-10 | Needs Input: alternativas e mudança do cache |
-| 011 | [Criptografia de CPF e notas clínicas](ADR-011-criptografia-de-cpf-e-notas-clinicas.md) | Accepted | 2022-05-04 | Needs Input: conclusão da conversão |
-| 012 | [Schema único com `tenant_id`](ADR-012-schema-unico-com-tenant-id.md) | Accepted | 2022-05-20 | Divergência sobre o motivo; Needs Input: job sem `tenant_id` |
-| 013 | [WhatsApp como canal principal](ADR-013-whatsapp-como-canal-principal.md) | Accepted | 2023-09-12 | Needs Input: BSPs, piloto, saída do e-mail e aceite no app |
+| 011 | [Criptografia por campo de CPF e notas clínicas, com hash para busca](ADR-011-criptografia-de-cpf-e-notas-clinicas.md) | Accepted | 2022-05-04 | Needs Input: conclusão da conversão |
+| 012 | [Schema único com `tenant_id` e escopo global na aplicação](ADR-012-schema-unico-com-tenant-id.md) | Accepted | 2022-05-20 | Divergência sobre o motivo; Needs Input: job sem `tenant_id` |
+| 013 | [WhatsApp pela Cloud API como canal principal, com SMS de reserva](ADR-013-whatsapp-como-canal-principal.md) | Accepted | 2023-09-12 | Needs Input: BSPs, piloto, saída do e-mail e aceite no app |
 
 ## Relações entre as decisões
 
@@ -76,8 +76,7 @@ O filtro é a regra dos 3 Es do curso. A decisão precisa ser **estrutural** (af
 | Evento de mudança de status do agendamento | Commits `8aad4ed`, `9c5c3ab` e `3f24942` | **Não é estrutural.** Padrão local, síncrono, dentro do mesmo processo e sem contrato público. |
 | Remoção do código do canal de e-mail | Commit `5b4aca3` | **Não é estrutural.** Limpeza de código que já estava fora da cadeia de canais desde `16d93d2`. A mudança de canal está na [ADR-013](ADR-013-whatsapp-como-canal-principal.md). |
 | Rota de health check | Commit `3f8c39d` | **Não é estrutural.** Uma rota fixa, sem dependentes no repositório. |
-| Sentry para captura de erros | Commit `2bc64ae` | **Não é estrutural.** É estável, está no sistema desde 2019, e o curso trata a pilha de telemetria como matéria de ADR. Aqui, porém, são um pacote e uma chamada no tratador de erros, sem efeito sobre os outros componentes. Nenhuma fonte registra o motivo. |
+| Sentry para captura de erros | Commit `2bc64ae` | **Não é estrutural.** É um pacote e uma chamada no tratador de erros, sem efeito sobre os outros componentes nem sobre os contratos do sistema. |
+| Hospedagem inicial numa VPS | `contexto/atas/2019-04-02-kickoff-tecnico.md`; `docs/ARQUITETURA.md`; commit `cad4e26` | **Não é estrutural.** Era o servidor onde o sistema rodava. O que o repositório tinha de próprio dela eram o script de deploy, o crontab e a configuração do supervisor, removidos em `cad4e26`. O que mudou a arquitetura foi a saída, com serviços gerenciados e balanceador, registrada na [ADR-008](ADR-008-migracao-da-vps-para-a-aws.md). |
 
 O documento de 2019 previa ainda um microsserviço de agenda para 2020 (`docs/ARQUITETURA.md`, "Próximos passos"). Não há sinal dele no código nem no histórico: foi intenção, não decisão.
-
-A hospedagem inicial numa VPS aparece na ata de 2019 só como fato, sem motivo nem alternativa. Ela está no contexto da [ADR-008](ADR-008-migracao-da-vps-para-a-aws.md), que registra a saída.

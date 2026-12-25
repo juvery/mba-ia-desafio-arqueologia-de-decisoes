@@ -46,7 +46,7 @@ Esta ADR adota a ata. Ela é do dia da decisão, foi escrita por quem participou
 ### Negativas
 
 - A separação física deixou de existir. Uma consulta que fuja do escopo global (SQL cru, `DB::table`, `withoutGlobalScopes`) pode trazer dados de outra clínica. A mitigação combinada foram testes de isolamento e revisão obrigatória desses usos.
-- Os tokens do app não foram copiados, e os pacientes precisaram entrar de novo, como avisa o comando de cópia (`f60eb60`).
+- O comando de cópia não leva os tokens do app e avisa que os pacientes "vão precisar entrar de novo" (`f60eb60`).
 - A reescrita do comando de lembretes, na unificação, passou a comparar horários em UTC. Os lembretes saíram 3 horas adiantados até a correção de 08/11/2022 (`81c9949`).
 
 ## Diferença entre a ata e o código
